@@ -9,7 +9,7 @@
 	"inRepository": true,
 	"translatorType": 4,
 	"browserSupport": "gcsibv",
-	"lastUpdated": "2026-12-02 14:43:35"
+	"lastUpdated": "2026-12-02 15:14:49"
 }
 
 /*
@@ -32,7 +32,7 @@
 
 /*
 	Modified on 2026-12-02 for this personal release.
-	Updates journal metadata detection, attachment selection, and Hubei Library proxy support.
+	Updates journal and search-result detection, attachment selection, and Hubei Library proxy support.
 	Distributed under the GNU Affero General Public License, version 3 or later.
 */
 
@@ -75,12 +75,12 @@ function getSearchResults(doc, checkOnly) {
 
 		/* Search result */
 		{
-			path: /\/defaultresult\/|\/search\?|\/AdvSearch\?/,
+			path: /\/(?:defaultresult(?:\/|[?#]|$)|(?:search|advsearch)\/?(?:[?#]|$))/i,
 			dynamicElm: '#ModuleSearchResult',
 			row: '.result-table-list > tbody > tr',
 			// Yearbook titles use `.yearbook-title`; current selector is sufficient as yearbooks are not handled
-			title: row => innerText(row, '.name'),
-			href: row => attr(row, '.name a', 'href')
+			title: row => text(row, '.name a'),
+			href: row => row.querySelector('.name a[href]')?.href
 		},
 
 		/* Navigation of publication */
@@ -106,8 +106,10 @@ function getSearchResults(doc, checkOnly) {
 	for (const page of multiplePage) {
 		if (page.path.test(doc.location.href)) {
 			const target = doc.querySelector(page.dynamicElm);
+			// Register even before the result container exists, and handle later replacements of the container.
+			const observed = target?.parentElement || doc.body || doc.documentElement;
+			if (observed) Z.monitorDOMChanges(observed, { childList: true, subtree: true });
 			if (!target) return false;
-			Z.monitorDOMChanges(target, { childList: true, subtree: true });
 			const items = {};
 			let found = false;
 			// Compatiblity with old browser that doesn't support `:has()` selector
